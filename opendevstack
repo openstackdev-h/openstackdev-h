@@ -1,0 +1,2000 @@
+CloudC Lab Obs (final)(2).pdfPDF
+Give th e steps for implementation which code and i haven't implemented any one of these so can you explain step by step process i want to create whole ehich includes experiment and how to implement and where to implement in which directory all these where can i implement moreover include first experimet as installation of vm and continue for remaining experiments also
+Complete Cloud Computing Lab – Installation to All Experiments
+
+I'll explain the experiments from the beginning, assuming you have not implemented even one experiment yet.
+
+I went through your uploaded CloudC Lab Observation PDF (34 pages). It contains the experiments from Week 2 to Week 8, including Flask, Nginx, Google App Engine, GitHub, Render, CloudSim, Multipass, OpenStack and Hadoop.
+
+We will start with Ubuntu Virtual Machine installation as the first step, then implement the remaining experiments in the order of your lab manual.
+
+The most important thing is that I'll explain:
+
+    What software to install.
+
+    Where to install it.
+
+    Which terminal to open.
+
+    Which directory to create.
+
+    Which commands to execute.
+
+    Which code to write and where to save it.
+
+    How to run the experiment.
+
+    What output you should get.
+
+1. First understand where you will implement everything
+
+You will use two environments:
+
+Your laptop (Host OS)
+Host
+This is your actual computer. You install Multipass here and create virtual machines.
+
+Ubuntu Virtual Machine
+Guest OS
+Most of your experiments will be implemented inside this Ubuntu machine.
+
+    Flask and Nginx
+
+    Python and Git
+
+    CloudSim
+
+    SSH and SCP
+
+    OpenStack
+
+    Hadoop
+
+Important: Whenever I say HOST TERMINAL, execute the command on your laptop. Whenever I say VM TERMINAL, execute it inside Ubuntu.
+
+For the experiments, we can use one main Ubuntu VM and create a second VM for the VM-to-VM communication experiment.
+2. Experiment 1 – Install and create an Ubuntu Virtual Machine
+Start here
+
+Aim: To install Multipass and create an Ubuntu virtual machine.
+
+Your PDF uses Multipass for creating virtual machines in Week 6 and Week 7.
+Step 1: Open your laptop terminal
+
+Open Terminal on your Linux host.
+
+Check whether Multipass is already installed:
+
+multipass version
+
+If it is not installed, install it:
+
+sudo snap install multipass
+
+Step 2: Create your first VM
+
+Execute this command in your HOST TERMINAL:
+
+multipass launch 24.04 --name vm1 --cpus 4 --memory 6G --disk 30G
+
+This creates:
+
+Option
+	
+
+Meaning
+
+24.04
+	
+
+Ubuntu version
+
+vm1
+	
+
+Virtual machine name
+
+4 CPUs
+	
+
+Processor allocation
+
+6G
+	
+
+RAM allocation
+
+30G
+	
+
+Disk space
+
+The 6 GB RAM, 4 CPUs and 30 GB disk follow the resource settings in your PDF's OpenStack experiment. If your laptop has limited RAM, use a smaller VM for the other experiments.
+Step 3: Check whether VM is created
+
+multipass list
+
+Expected output will be similar to:
+Name    State     IPv4
+vm1     Running   192.168.x.x
+
+Your IP address may be different.
+Step 4: Enter the Ubuntu VM
+
+multipass shell vm1
+
+Now you are inside Ubuntu.
+
+You should see a terminal prompt similar to:
+
+ubuntu@vm1:~$
+
+Step 5: Update Ubuntu
+
+Execute inside VM:
+
+sudo apt update
+sudo apt upgrade -y
+
+Step 6: Install basic packages
+
+sudo apt install -y python3 python3-pip python3-venv git curl wget nano unzip openjdk-11-jdk
+
+Check:
+
+python3 --version
+java -version
+git --version
+
+Experiment 1 completed
+
+Where are you now?
+
+You are inside your Ubuntu VM. We will create different project directories for the remaining experiments.
+3. Understand directory creation before starting the experiments
+
+Every experiment should have its own folder.
+
+We will create this structure:
+/home/ubuntu/
+│
+├── flaskapp/
+│   ├── venv/
+│   ├── app.py
+│   └── requirements.txt
+│
+├── googleapp/
+│   ├── main.py
+│   ├── app.yaml
+│   └── requirements.txt
+│
+├── cloudsimlab/
+│   └── SJFCloudSim.java
+│
+├── vmcommunication/
+│
+├── devstack/
+│   └── local.conf
+│
+└── hadoop/
+
+Create the directories:
+
+mkdir -p ~/flaskapp
+mkdir -p ~/googleapp
+mkdir -p ~/cloudsimlab
+mkdir -p ~/vmcommunication
+mkdir -p ~/hadoop
+
+How to create and open a directory?
+
+Example:
+
+mkdir flaskapp
+cd flaskapp
+
+    mkdir – Creates a folder.
+
+    cd – Enters a folder.
+
+    pwd – Displays your current directory.
+
+    ls – Displays files in the directory.
+
+    nano app.py – Creates or edits a Python file.
+
+Whenever I mention nano filename, you must write the code inside the editor, save using Ctrl + O, press Enter, and exit using Ctrl + X.
+Experiment 2 – Install Web Server and Configure Reverse Proxy Using Nginx with Python Flask
+
+PDF: Week 2, pages 1–7
+
+Aim: To install a web server and configure Nginx as a reverse proxy for a Python Flask application.
+Step 1: Update Ubuntu
+VM TERMINAL
+
+sudo apt update
+sudo apt upgrade -y
+
+Step 2: Install Python
+
+sudo apt install python3 python3-pip python3-venv -y
+
+Check:
+
+python3 --version
+pip3 --version
+
+Step 3: Install Nginx
+
+sudo apt install nginx -y
+
+Start Nginx:
+
+sudo systemctl start nginx
+sudo systemctl enable nginx
+
+Check status:
+
+sudo systemctl status nginx
+
+Press q to exit the status screen.
+
+Open your browser and enter:
+http://VM-IP-ADDRESS
+
+You should see the Nginx welcome page.
+
+Find your VM IP:
+
+hostname -I
+
+Step 4: Create Flask project
+
+Now create the project in your home directory.
+
+cd ~
+mkdir flaskapp
+cd flaskapp
+
+Create a virtual environment:
+
+python3 -m venv venv
+
+Activate it:
+
+source venv/bin/activate
+
+Your terminal should now show (venv).
+
+Install Flask and Gunicorn:
+
+pip install flask gunicorn
+
+Step 5: Create Flask application
+
+Make sure you are inside:
+/home/ubuntu/flaskapp/
+
+Create the file:
+
+nano app.py
+
+Write this complete code:
+
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route("/")
+def home():
+    return "Flask application running successfully!"
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8000)
+
+Save and exit.
+Step 6: Test Flask application
+
+Execute:
+
+python3 app.py
+
+Open your browser:
+http://VM-IP-ADDRESS:8000
+
+Expected output:
+Flask application running successfully!
+
+Stop the Flask server using Ctrl + C.
+Step 7: Test using Gunicorn
+
+Make sure your virtual environment is activated.
+
+gunicorn --bind 127.0.0.1:8000 app:app
+
+Open another VM terminal and execute:
+
+curl http://127.0.0.1:8000
+
+Expected output:
+Flask application running successfully!
+
+Stop Gunicorn using Ctrl + C.
+Step 8: Create Gunicorn service
+
+Create a systemd service:
+
+sudo nano /etc/systemd/system/flaskapp.service
+
+Paste:
+
+[Unit]
+Description=Gunicorn instance for Flask application
+After=network.target
+
+[Service]
+User=ubuntu
+Group=www-data
+WorkingDirectory=/home/ubuntu/flaskapp
+Environment="PATH=/home/ubuntu/flaskapp/venv/bin"
+ExecStart=/home/ubuntu/flaskapp/venv/bin/gunicorn --workers 3 --bind 127.0.0.1:8000 app:app
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+
+Save and exit.
+
+Reload systemd:
+
+sudo systemctl daemon-reload
+
+Enable and start the service:
+
+sudo systemctl enable flaskapp
+sudo systemctl start flaskapp
+
+Check:
+
+sudo systemctl status flaskapp
+
+Step 9: Configure Nginx reverse proxy
+
+Create a configuration file:
+
+sudo nano /etc/nginx/sites-available/flaskapp
+
+Paste this code:
+
+server {
+    listen 80;
+    server_name _;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+Save and exit.
+Step 10: Enable Nginx configuration
+
+sudo ln -s /etc/nginx/sites-available/flaskapp /etc/nginx/sites-enabled/flaskapp
+
+Remove the default configuration if it conflicts:
+
+sudo rm -f /etc/nginx/sites-enabled/default
+
+Test the configuration:
+
+sudo nginx -t
+
+Restart Nginx:
+
+sudo systemctl restart nginx
+
+Step 11: Open the firewall
+
+If UFW is enabled:
+
+sudo ufw allow 'Nginx Full'
+
+Step 12: Verify
+
+Open your browser:
+http://VM-IP-ADDRESS
+
+Expected output:
+
+Flask application running successfully!
+
+This confirms that Nginx forwarded the browser request to Gunicorn and Flask.
+
+Experiment 2 completed.
+
+Remember this flow:
+Browser
+   |
+   v
+Nginx (Port 80)
+   |
+   v
+Gunicorn (Port 8000)
+   |
+   v
+Flask Application
+Experiment 3 – Install Google App Engine and Deploy a Python Application
+
+PDF: Week 3, pages 8–13
+
+Aim: To install Google Cloud SDK and App Engine, create a Hello World application and connect it with GitHub.
+Part A: Install Google Cloud CLI
+
+VM TERMINAL
+
+Step 1: Install required packages.
+
+sudo apt update
+sudo apt install -y ca-certificates curl gnupg
+
+Step 2: Add Google's package repository.
+
+curl https://packages.cloud.google.com/apt/doc/apt-key.gpg | sudo gpg --dearmor -o /usr/share/keyrings/cloud.google.gpg
+
+Add repository:
+
+echo "deb [signed-by=/usr/share/keyrings/cloud.google.gpg] https://packages.cloud.google.com/apt cloud-sdk main" | sudo tee /etc/apt/sources.list.d/google-cloud-sdk.list
+
+Step 3: Install Google Cloud CLI.
+
+sudo apt update
+sudo apt install google-cloud-cli -y
+
+Step 4: Check installation.
+
+gcloud --version
+
+Step 5: Login.
+
+gcloud init
+
+A browser will open for Google authentication. Follow the instructions.
+
+Google Cloud deployment may require billing to be enabled. Don't enable paid resources without checking their charges. Your PDF also mentions GitHub as an alternative deployment route.
+Part B: Create Python Hello World application
+
+Step 1: Create a project directory.
+
+cd ~
+mkdir googleapp
+cd googleapp
+
+Step 2: Create Python file.
+
+nano main.py
+
+Write:
+
+from flask import Flask
+
+app = Flask(__name__)
+
+@app.route("/")
+def hello():
+    return "Hello World from Google App Engine!"
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=8080)
+
+Save and exit.
+
+Step 3: Create requirements file.
+
+nano requirements.txt
+
+Write:
+Flask
+gunicorn
+
+Step 4: Create App Engine configuration.
+
+nano app.yaml
+
+Write:
+
+
+runtime: python312
+
+entrypoint: gunicorn -b :$PORT main:app
+
+Part C: Test the application locally
+
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+gunicorn -b 127.0.0.1:8080 main:app
+
+Open another terminal:
+
+curl http://127.0.0.1:8080
+
+Expected output:
+Hello World from Google App Engine!
+Part D: Deploy using Google App Engine
+
+If you have configured a Google Cloud project and billing:
+
+gcloud projects list
+
+Select your project:
+
+gcloud config set project YOUR_PROJECT_ID
+
+Enable App Engine:
+
+gcloud app create
+
+Choose a supported region when prompted.
+
+Deploy:
+
+gcloud app deploy
+
+Open the deployed application:
+
+gcloud app browse
+
+Experiment 3A completed
+Part E: Connect your project to GitHub
+
+Your PDF explains GitHub repository creation and pushing the local Flask project.
+
+First, install Git:
+
+sudo apt install git -y
+
+Go to your project:
+
+cd ~/googleapp
+
+Configure Git identity (use your own details):
+
+git config --global user.name "Your Name"
+git config --global user.email "your-email@example.com"
+
+Create .gitignore:
+
+nano .gitignore
+
+Write:
+venv/
+__pycache__/
+*.pyc
+.env
+
+Initialize Git:
+
+git init
+git add .
+git commit -m "Initial Python application"
+
+Now open GitHub
+
+ in your browser.
+
+    Login to your GitHub account.
+
+    Click New Repository.
+
+    Give repository name: googleapp.
+
+    Choose Public or Private.
+
+    Do not initialize it with a README if your local repository already has a commit.
+
+    Click Create Repository.
+
+GitHub will show commands for connecting your local project. Use:
+
+git branch -M main
+git remote add origin https://github.com/YOUR_USERNAME/googleapp.git
+git push -u origin main
+
+Replace YOUR_USERNAME with your GitHub username.
+
+If GitHub asks for authentication, use its supported sign-in or token method. Never share your token with anyone.
+Part F: Deploy Flask using Render
+
+Your PDF's Week 4 experiment explains deploying a Flask application using Render.
+Beginners Guide: Deploy your backend API server in 20 minutes (ft. FastAPI, Render, Postman, Cohere, Cursor, GitHub) | by ELZ Fintech | Medium
+
+Open Render
+
+    .
+
+    Sign up using GitHub.
+
+    Open the Render dashboard.
+
+    Click New +.
+
+    Select Web Service.
+
+    Connect your GitHub repository.
+
+    Select your googleapp repository.
+
+Use these settings:
+
+Setting
+	
+
+Value
+
+Runtime
+	
+
+Python
+
+Build command
+	
+
+pip install -r requirements.txt
+
+Start command
+	
+
+gunicorn main:app
+
+Click Deploy Web Service.
+
+After deployment, Render gives you a website URL.
+
+Open that URL in your browser.
+
+Expected output:
+Hello World from Google App Engine!
+Experiment 3 completed
+
+Note: Google App Engine and Render are two different deployment platforms. You can demonstrate them separately; deploying on Render does not mean that you deployed on Google App Engine.
+Experiment 4 – Simulate Cloud Scenario Using CloudSim and Implement a Scheduling Algorithm
+
+PDF: Week 5, pages 15–16
+
+Aim: To simulate a cloud computing environment using CloudSim and implement a scheduling algorithm that is not provided by default.
+
+We will use Java and Eclipse.
+Step 1: Install Java
+
+VM TERMINAL
+
+Your PDF specifies Java 8 for CloudSim 3.0.3.
+
+sudo apt update
+sudo apt install openjdk-8-jdk -y
+
+Check:
+
+java -version
+
+If Java 8 is unavailable in your Ubuntu repository, use a compatible Java 8 installation rather than assuming Java 11 will work with the older CloudSim release.
+Step 2: Download CloudSim
+
+Open:
+CloudSim official GitHub repository
+
+Your manual specifies CloudSim 3.0.3.
+
+Download the matching ZIP archive and extract it.
+
+For example, if it is in Downloads:
+
+cd ~/Downloads
+unzip CloudSim-3.0.3.zip
+
+The exact extracted folder name may differ.
+Step 3: Create project directory
+
+mkdir -p ~/cloudsimlab
+cd ~/cloudsimlab
+
+Step 4: Install Eclipse
+
+Your PDF uses Eclipse.
+
+sudo snap install eclipse --classic
+
+Open Eclipse from the applications menu.
+New features in Red Hat CodeReady Studio 12.17 GA and JBoss Tools 4.17.0 Final for Eclipse 2020-09 | Red Hat Developer
+Step 5: Create Java project
+
+Inside Eclipse:
+
+    Select File.
+
+    Select New.
+
+    Select Java Project.
+
+    Enter project name CloudSimLab.
+
+    Click Finish.
+
+Step 6: Add CloudSim JAR files
+
+In your CloudSim extracted directory, locate:
+cloudsim-3.0.3.jar
+
+You also need the Commons Math library specified in your manual:
+commons-math3-3.6.1.jar
+
+In Eclipse:
+
+    Right-click your project.
+
+    Select Build Path.
+
+    Select Configure Build Path.
+
+    Select Libraries.
+
+    Click Add External JARs.
+
+    Select both JAR files.
+
+    Click Apply and Close.
+
+Step 7: Create Java class
+
+Inside Eclipse:
+
+    Expand CloudSimLab.
+
+    Open src.
+
+    Right-click.
+
+    Select New → Class.
+
+    Class name: SJFCloudSim.
+
+The PDF's Java code is incomplete in the uploaded pages: it shows imports and setup instructions but not the complete simulation source. So I don't want to give you a fabricated CloudSim program and claim that it is the exact manual code.
+
+For the scheduling algorithm part, the following is a standalone Java implementation of Shortest Job First (SJF). It demonstrates the custom scheduling logic, but is not itself a CloudSim simulation.
+
+
+import java.util.*;
+
+class Process {
+    int id;
+    int burstTime;
+
+    Process(int id, int burstTime) {
+        this.id = id;
+        this.burstTime = burstTime;
+    }
+}
+
+public class SJFCloudSim {
+
+    public static void main(String[] args) {
+
+        List<Process> processes = new ArrayList<>();
+
+        processes.add(new Process(1, 6));
+        processes.add(new Process(2, 2));
+        processes.add(new Process(3, 4));
+        processes.add(new Process(4, 1));
+
+        processes.sort(
+            Comparator.comparingInt(p -> p.burstTime)
+        );
+
+        int waitingTime = 0;
+        int totalWaitingTime = 0;
+
+        System.out.println("SJF Scheduling");
+        System.out.println("ID\tBurst\tWaiting");
+
+        for (Process p : processes) {
+
+            System.out.println(
+                p.id + "\t" +
+                p.burstTime + "\t" +
+                waitingTime
+            );
+
+            totalWaitingTime += waitingTime;
+            waitingTime += p.burstTime;
+        }
+
+        double average =
+            (double) totalWaitingTime / processes.size();
+
+        System.out.println(
+            "Average Waiting Time: " + average
+        );
+    }
+}
+
+Run the class.
+
+Expected scheduling order:
+ID      Burst   Waiting
+4       1       0
+2       2       1
+3       4       3
+1       6       7
+
+Average Waiting Time: 2.75
+
+Important: To complete the actual CloudSim part, we still need the complete source code or the remaining instructions for the CloudSim simulation. The manual's visible pages do not provide that complete code.
+Experiment 5 – Create Two Virtual Machines and Establish Communication Using SSH and SCP
+
+PDF: Week 6, pages 17–20
+
+Aim: To create two virtual machines using Multipass and establish communication and file transfer between them.
+
+This experiment uses two Ubuntu VMs.
+Step 1: Install Multipass
+
+If already installed in Experiment 1, skip this.
+
+HOST TERMINAL
+
+multipass version
+
+Step 2: Create first VM
+
+multipass launch 24.04 --name vm1
+
+Step 3: Create second VM
+
+multipass launch 24.04 --name vm2
+
+Step 4: Check both VMs
+
+multipass list
+
+You should see:
+Name    State
+vm1     Running
+vm2     Running
+
+Note both IP addresses.
+Step 5: Enter VM1
+
+multipass shell vm1
+
+Create a text file:
+
+echo "Hello from VM1" > test.txt
+
+Check:
+
+ls
+cat test.txt
+
+Expected:
+Hello from VM1
+Step 6: Find VM2 IP address
+
+Exit VM1:
+
+exit
+
+In HOST TERMINAL:
+
+multipass info vm2
+
+Note its IPv4 address.
+
+For example:
+10.203.10.199
+
+Your actual IP will be different.
+Step 7: Enter VM2
+
+multipass shell vm2
+
+Install SSH server:
+
+sudo apt update
+sudo apt install openssh-server -y
+
+Start and enable SSH:
+
+sudo systemctl enable --now ssh
+
+Check:
+
+sudo systemctl status ssh
+
+Step 8: Find username
+
+whoami
+
+For example:
+ubuntu
+Step 9: Test communication between VMs
+
+Exit VM2:
+
+exit
+
+Enter VM1:
+
+multipass shell vm1
+
+Ping VM2:
+
+ping -c 4 VM2-IP
+
+For example:
+
+ping -c 4 10.203.10.199
+
+Expected output:
+64 bytes from 10.203.10.199
+
+If ping fails, check the VM networking and firewall.
+Step 10: Generate SSH key in VM1
+
+ssh-keygen -t ed25519
+
+Press Enter for the default file location. For a simple lab, leave the passphrase empty.
+
+Display the public key:
+
+cat ~/.ssh/id_ed25519.pub
+
+Copy the entire displayed line.
+Step 11: Add public key to VM2
+
+Enter VM2:
+
+exit
+
+multipass shell vm2
+
+Create SSH directory:
+
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+
+Open:
+
+nano ~/.ssh/authorized_keys
+
+Paste the public key copied from VM1.
+
+Save and exit.
+
+Set permissions:
+
+chmod 600 ~/.ssh/authorized_keys
+
+Step 12: Test SSH
+
+Go back to VM1:
+
+exit
+
+multipass shell vm1
+
+Execute:
+
+ssh ubuntu@VM2-IP
+
+Example:
+
+ssh ubuntu@10.203.10.199
+
+You should enter VM2 without needing its account password.
+Step 13: Transfer file using SCP
+
+Inside VM1, ensure test.txt exists:
+
+ls
+
+Transfer the file:
+
+scp test.txt ubuntu@VM2-IP:/home/ubuntu/
+
+Step 14: Verify file in VM2
+
+ssh ubuntu@VM2-IP
+
+Check:
+
+ls
+cat test.txt
+
+Expected output:
+Hello from VM1
+Experiment 5 completed
+
+What you demonstrated:
+
+    Virtual machine creation.
+
+    VM-to-VM communication.
+
+    SSH remote login.
+
+    SCP file transfer.
+
+Experiment 6 – Launch a Virtual Machine Using OpenStack
+
+PDF: Week 7, pages 21–25
+
+Aim: To install OpenStack using DevStack and launch a virtual machine.
+
+This is one of the more difficult experiments because OpenStack contains multiple services.
+Installing Devstack
+Before starting
+
+Your PDF recommends these resources for the VM that runs DevStack:
+
+Resource
+	
+
+Recommended
+
+RAM
+	
+
+6 GB minimum for this lab
+
+CPU
+	
+
+4 cores
+
+Disk
+	
+
+30 GB
+
+OS
+	
+
+Ubuntu 24.04 in the manual
+
+OpenStack can be resource-intensive. Your laptop needs additional RAM for the host OS. DevStack is intended for a dedicated lab environment, not a production server.
+Step 1: Enter VM1
+
+HOST TERMINAL
+
+multipass shell vm1
+
+Step 2: Install Git
+
+sudo apt update
+sudo apt install git -y
+
+Step 3: Create Stack user
+
+Execute:
+
+sudo useradd -s /bin/bash -d /opt/stack -m stack
+
+Give sudo permissions:
+
+echo "stack ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/stack
+
+Change user:
+
+sudo su - stack
+
+Your prompt should now show:
+stack@vm1:~$
+Step 4: Download DevStack
+
+Create directory:
+
+cd /opt/stack
+
+Clone DevStack:
+
+git clone https://opendev.org/openstack/devstack
+
+Enter DevStack directory:
+
+cd devstack
+
+Update repository:
+
+git pull
+
+Step 5: Create local.conf file
+
+This is very important.
+
+You must create this file inside the DevStack directory.
+
+Check your directory:
+
+pwd
+
+Expected:
+/opt/stack/devstack
+
+Create configuration:
+
+nano local.conf
+
+Paste:
+
+[[local|localrc]]
+
+ADMIN_PASSWORD=secret
+DATABASE_PASSWORD=password
+RABBIT_PASSWORD=password
+SERVICE_PASSWORD=password
+
+disable_service cinder
+disable_service tempest
+disable_service horizon
+
+NEUTRON_AGENT_MODE=legacy
+
+Save and exit.
+
+These are lab-only example credentials. Do not reuse them on a public or production deployment.
+Step 6: Increase VM resources if needed
+
+Your PDF gives these Multipass commands for the VM.
+
+First exit from VM:
+
+exit
+
+On HOST TERMINAL, stop VM1:
+
+multipass stop vm1
+
+Set memory:
+
+multipass set local.vm1.memory=6G
+
+Set CPU:
+
+multipass set local.vm1.cpus=4
+
+Set disk:
+
+multipass set local.vm1.disk=30G
+
+Start it again:
+
+multipass start vm1
+
+If your installed Multipass version does not support changing disk size this way, check its configuration options before proceeding.
+Step 7: Install OpenStack
+
+Enter the VM:
+
+multipass shell vm1
+
+Enter the DevStack directory:
+
+sudo su - stack
+cd /opt/stack/devstack
+
+Run:
+
+./stack.sh
+
+Long installation
+
+This process can take a considerable amount of time. Wait for the installation to finish.
+
+If it fails, read the last error messages instead of repeatedly running the installation command.
+Step 8: Verify OpenStack installation
+
+After successful installation, check the OpenStack CLI:
+
+openstack --version
+
+Load the admin credentials:
+
+source openrc admin admin
+
+List available images:
+
+openstack image list
+
+List available flavors:
+
+openstack flavor list
+
+List networks:
+
+openstack network list
+
+List servers:
+
+openstack server list
+
+These commands help verify that OpenStack is working.
+Step 9: Create SSH key
+
+openstack keypair create mykey > mykey.pem
+
+Set permission:
+
+chmod 600 mykey.pem
+
+Step 10: Create security group rules
+
+Allow SSH:
+
+openstack security group rule create \
+--protocol tcp --dst-port 22 default
+
+Allow ping:
+
+openstack security group rule create \
+--protocol icmp default
+
+Step 11: Create virtual machine
+
+First check available images:
+
+openstack image list
+
+Check available flavors:
+
+openstack flavor list
+
+Check networks:
+
+openstack network list
+
+Now create the VM using the actual image, flavor and network names shown by your commands:
+
+openstack server create \
+--flavor m1.tiny \
+--image YOUR_IMAGE_NAME \
+--key-name mykey \
+--network YOUR_NETWORK_NAME \
+my-first-vm
+
+Replace the example values with available resources.
+Step 12: Verify VM creation
+
+openstack server list
+
+Expected:
+ID       Name          Status
+...      my-first-vm   ACTIVE
+
+The VM should show ACTIVE after successful creation.
+Step 13: Access the VM console
+
+openstack console url show my-first-vm
+
+Open the returned console URL in your browser if accessible from your host.
+
+For a Cirros image, the default login shown in your PDF is:
+Username: cirros
+Password: cubswin:)
+
+These credentials apply only to the matching Cirros image.
+Experiment 6 completed
+
+Important note: Your PDF uses older DevStack configuration instructions. DevStack compatibility with Ubuntu 24.04 and nested virtualization can be problematic. If the installation fails, don't assume that your commands are wrong; the host virtualization and DevStack version may be the cause.
+Experiment 7 – Install Hadoop Single Node Cluster and Run WordCount Application
+
+PDF: Week 8, pages 26–34
+
+Aim: To install Hadoop single-node cluster and execute a simple WordCount MapReduce application.
+
+This experiment uses Java, SSH, Hadoop and HDFS.
+Hadoop Architecture Explained. Apache Hadoop is an open-source… | by Kadambari | Medium
+
+We will install Hadoop inside Ubuntu VM1.
+Step 1: Enter VM1
+
+HOST TERMINAL
+
+multipass shell vm1
+
+Step 2: Install Java
+
+Your PDF specifies OpenJDK 11 for Hadoop.
+
+sudo apt update
+sudo apt install openjdk-11-jdk -y
+
+Check:
+
+java -version
+
+Expected:
+openjdk version "11..."
+Step 3: Create Hadoop user
+
+Execute:
+
+sudo adduser hadoop
+
+Enter a password when prompted.
+
+Add Hadoop user to sudo group (optional, as your PDF notes):
+
+sudo usermod -aG sudo hadoop
+
+Switch to Hadoop user:
+
+su - hadoop
+
+Check:
+
+whoami
+
+Expected:
+hadoop
+
+Important: From this point onward, execute the Hadoop installation commands as the hadoop user unless a command explicitly starts with sudo.
+Step 4: Install SSH
+
+sudo apt install openssh-server openssh-client -y
+
+Start SSH:
+
+sudo systemctl enable --now ssh
+
+Check:
+
+sudo systemctl status ssh
+
+Step 5: Configure passwordless SSH
+
+Generate SSH key:
+
+ssh-keygen -t rsa -P ""
+
+Press Enter for the default location.
+
+Create authorized keys:
+
+cat ~/.ssh/id_rsa.pub >> ~/.ssh/authorized_keys
+
+Set permissions:
+
+chmod 700 ~/.ssh
+chmod 600 ~/.ssh/authorized_keys
+
+Test:
+
+ssh localhost
+
+If asked to confirm the connection, type:
+yes
+
+You should connect without being asked for your Hadoop account password.
+
+Exit:
+
+exit
+
+Step 6: Download Hadoop
+
+Your PDF specifies Hadoop version 3.3.6.
+
+Open:
+Hadoop 3.3.6 official Apache archive
+
+You can download the archive using:
+
+cd /tmp
+wget https://archive.apache.org/dist/hadoop/common/hadoop-3.3.6/hadoop-3.3.6.tar.gz
+
+Extract:
+
+tar -xzf hadoop-3.3.6.tar.gz
+
+Move Hadoop:
+
+sudo mv hadoop-3.3.6 /usr/local/hadoop
+
+Give ownership to Hadoop user:
+
+sudo chown -R hadoop:hadoop /usr/local/hadoop
+
+Step 7: Configure Hadoop environment variables
+
+Open:
+
+nano ~/.bashrc
+
+Add these lines at the bottom:
+
+export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+export HADOOP_HOME=/usr/local/hadoop
+export PATH=$PATH:$HADOOP_HOME/bin:$HADOOP_HOME/sbin
+export HADOOP_CONF_DIR=$HADOOP_HOME/etc/hadoop
+
+Save and exit.
+
+Apply:
+
+source ~/.bashrc
+
+Check:
+
+echo $HADOOP_HOME
+
+Expected:
+/usr/local/hadoop
+
+Check:
+
+hadoop version
+
+Expected:
+Hadoop 3.3.6
+Step 8: Configure Hadoop Java environment
+
+Open:
+
+nano $HADOOP_HOME/etc/hadoop/hadoop-env.sh
+
+Find or add:
+
+export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+
+Save and exit.
+Step 9: Create Hadoop directories
+
+Execute:
+
+mkdir -p ~/hadoopdata/hdfs/namenode
+mkdir -p ~/hadoopdata/hdfs/datanode
+
+These folders store Hadoop filesystem data.
+
+Your directory structure:
+/home/hadoop/
+│
+└── hadoopdata/
+    └── hdfs/
+        ├── namenode/
+        └── datanode/
+Step 10: Configure core-site.xml
+
+Open:
+
+nano $HADOOP_HOME/etc/hadoop/core-site.xml
+
+Replace the existing configuration with:
+
+
+<?xml version="1.0"?>
+<configuration>
+
+    <property>
+        <name>fs.defaultFS</name>
+        <value>hdfs://localhost:9000</value>
+    </property>
+
+</configuration>
+
+Save and exit.
+Step 11: Configure hdfs-site.xml
+
+Open:
+
+nano $HADOOP_HOME/etc/hadoop/hdfs-site.xml
+
+Paste:
+
+
+<?xml version="1.0"?>
+<configuration>
+
+    <property>
+        <name>dfs.replication</name>
+        <value>1</value>
+    </property>
+
+    <property>
+        <name>dfs.namenode.name.dir</name>
+        <value>file:///home/hadoop/hadoopdata/hdfs/namenode</value>
+    </property>
+
+    <property>
+        <name>dfs.datanode.data.dir</name>
+        <value>file:///home/hadoop/hadoopdata/hdfs/datanode</value>
+    </property>
+
+</configuration>
+
+Save and exit.
+Step 12: Configure mapred-site.xml
+
+Open:
+
+nano $HADOOP_HOME/etc/hadoop/mapred-site.xml
+
+Paste:
+
+
+<?xml version="1.0"?>
+<configuration>
+
+    <property>
+        <name>mapreduce.framework.name</name>
+        <value>yarn</value>
+    </property>
+
+</configuration>
+
+Save and exit.
+Step 13: Configure yarn-site.xml
+
+Open:
+
+nano $HADOOP_HOME/etc/hadoop/yarn-site.xml
+
+Paste:
+
+
+<?xml version="1.0"?>
+<configuration>
+
+    <property>
+        <name>yarn.nodemanager.aux-services</name>
+        <value>mapreduce_shuffle</value>
+    </property>
+
+    <property>
+        <name>yarn.nodemanager.env-whitelist</name>
+        <value>JAVA_HOME,HADOOP_COMMON_HOME,HADOOP_HDFS_HOME,HADOOP_CONF_DIR,HADOOP_YARN_HOME,HADOOP_MAPRED_HOME</value>
+    </property>
+
+</configuration>
+
+Save and exit.
+Step 14: Format NameNode
+
+This step is very important.
+
+Run:
+
+hdfs namenode -format
+
+You should see a successful formatting message.
+
+Do not repeat this command on an existing cluster with data, because formatting can destroy its HDFS metadata.
+Step 15: Start Hadoop services
+
+Start HDFS:
+
+start-dfs.sh
+
+Start YARN:
+
+start-yarn.sh
+
+Check Java processes:
+
+jps
+
+You should see processes similar to:
+NameNode
+DataNode
+SecondaryNameNode
+ResourceManager
+NodeManager
+Jps
+
+If a service is missing, check its logs before continuing.
+Step 16: Open Hadoop web interfaces
+
+Open your browser and enter:
+
+NameNode:
+http://VM-IP-ADDRESS:9870
+
+ResourceManager:
+http://VM-IP-ADDRESS:8088
+
+You should see the Hadoop web interfaces if the services are running and the VM networking permits access.
+Apache Hadoop 3.3.6 Installation on Ubuntu 22.04 | by Abhik Dey | Medium
+Install Hadoop 3.3.0 on macOS - Kontext Labs
+Step 17: Create input file
+
+We will create a file called test.txt.
+
+cd ~
+nano test.txt
+
+Write:
+hello happy new year
+hello happy learning
+hello hadoop
+
+Save and exit.
+Step 18: Create HDFS input directory
+
+hdfs dfs -mkdir -p /user/hadoop/input
+
+Upload the file:
+
+hdfs dfs -put test.txt /user/hadoop/input/
+
+Check:
+
+hdfs dfs -ls /user/hadoop/input
+
+You should see:
+test.txt
+Step 19: Run WordCount application
+
+Hadoop provides a MapReduce examples JAR.
+
+First locate it:
+
+find $HADOOP_HOME/share/hadoop/mapreduce -name 'hadoop-mapreduce-examples-*.jar'
+
+For your version, it should be similar to:
+/usr/local/hadoop/share/hadoop/mapreduce/hadoop-mapreduce-examples-3.3.6.jar
+
+Run:
+
+hadoop jar \
+$HADOOP_HOME/share/hadoop/mapreduce/hadoop-mapreduce-examples-3.3.6.jar \
+wordcount /user/hadoop/input /user/hadoop/output
+
+This executes the WordCount MapReduce job.
+Step 20: Display output
+
+hdfs dfs -ls /user/hadoop/output
+
+Display the result:
+
+hdfs dfs -cat /user/hadoop/output/part-r-00000
+
+Expected output:
+happy      2
+hello      3
+hadoop     1
+learning   1
+new        1
+year       1
+Experiment 7 completed
+Step 21: Clean up and run again
+
+If you want to execute the WordCount experiment again, first remove the previous output directory:
+
+hdfs dfs -rm -r /user/hadoop/output
+
+Then rerun the WordCount command.
+
+Why do we delete the output directory?
+
+Hadoop will not run a new MapReduce job if its output directory already exists.
+Step 22: Stop Hadoop services
+
+After completing the experiment:
+
+stop-yarn.sh
+stop-dfs.sh
+
+4. Final list – All experiments and where to implement
+
+Here is the complete order based on your lab manual.
+
+No.
+	
+
+Experiment
+	
+
+Software
+	
+
+Where to implement
+
+1
+	
+
+Install Ubuntu VM
+	
+
+Multipass
+	
+
+Host terminal
+
+2
+	
+
+Flask with Nginx reverse proxy
+	
+
+Python, Flask, Nginx
+	
+
+Ubuntu VM
+
+3
+	
+
+Google App Engine and Hello World
+	
+
+Python, GCloud
+	
+
+Ubuntu VM + browser
+
+4
+	
+
+GitHub and Render deployment
+	
+
+Git, GitHub, Render
+	
+
+Ubuntu VM + browser
+
+5
+	
+
+CloudSim scheduling algorithm
+	
+
+Java, Eclipse, CloudSim
+	
+
+Ubuntu VM + Eclipse
+
+6
+	
+
+VM-to-VM communication
+	
+
+Multipass, SSH, SCP
+	
+
+Host + two VMs
+
+7
+	
+
+OpenStack VM creation
+	
+
+DevStack, OpenStack
+	
+
+Ubuntu VM
+
+8
+	
+
+Hadoop single-node WordCount
+	
+
+Java, Hadoop, HDFS
+	
+
+Ubuntu VM
+
+The manual groups some deployment work into different weeks; I separated GitHub and Render to make the implementation easier to follow.
+5. Important directory locations to remember
+
+Experiment
+	
+
+File
+	
+
+Directory
+
+Flask
+	
+
+app.py
+	
+
+/home/ubuntu/flaskapp/
+
+Flask
+	
+
+flaskapp.service
+	
+
+/etc/systemd/system/
+
+Nginx
+	
+
+flaskapp
+	
+
+/etc/nginx/sites-available/
+
+Google App Engine
+	
+
+main.py
+	
+
+/home/ubuntu/googleapp/
+
+Google App Engine
+	
+
+app.yaml
+	
+
+/home/ubuntu/googleapp/
+
+CloudSim
+	
+
+SJFCloudSim.java
+	
+
+Eclipse project src
+
+VM communication
+	
+
+test.txt
+	
+
+/home/ubuntu/
+
+OpenStack
+	
+
+local.conf
+	
+
+/opt/stack/devstack/
+
+Hadoop
+	
+
+core-site.xml
+	
+
+/usr/local/hadoop/etc/hadoop/
+
+Hadoop
+	
+
+hdfs-site.xml
+	
+
+/usr/local/hadoop/etc/hadoop/
+
+Hadoop
+	
+
+mapred-site.xml
+	
+
+/usr/local/hadoop/etc/hadoop/
+
+Hadoop
+	
+
+yarn-site.xml
+	
+
+/usr/local/hadoop/etc/hadoop/
+6. How to manage all your experiments
+
+Use these commands whenever you start working.
+
+Enter VM1 from your laptop:
+
+multipass shell vm1
+
+Check your current directory:
+
+pwd
+
+List files:
+
+ls
+
+Go to home directory:
+
+cd ~
+
+Go to Flask project:
+
+cd ~/flaskapp
+
+Go to Google App project:
+
+cd ~/googleapp
+
+Exit VM:
+
+exit
+
+Check all VMs from your laptop:
+
+multipass list
+
+7. What should you implement first?
+
+Since you haven't implemented any experiment yet, don't try to execute all the experiments at once.
+
+Follow this checklist:
+
+Your lab implementation progress
+0/11 completed
+
+1. Install Multipass on laptop
+
+Host terminal
+
+2. Create Ubuntu VM1
+
+Host terminal
+
+3. Update Ubuntu and install basic packages
+
+VM1 terminal
+
+4. Create project directories
+
+VM1 terminal
+
+5. Implement Flask and Nginx
+
+Experiment 2
+
+6. Implement Google App Engine
+
+Experiment 3
+
+7. Connect GitHub and deploy using Render
+
+Experiment 3 and Week 4
+
+8. Install CloudSim and run scheduling
+
+Experiment 4
+
+9. Create VM2 and configure SSH/SCP
+
+Experiment 5
+
+10. Install OpenStack using DevStack
+
+Experiment 6
+
+11. Install Hadoop and run WordCount
+
+Experiment 7
+My suggestion
+
+Start with Experiment 1 only. First make sure Ubuntu VM1 is successfully created and working. Then proceed to Flask.
+
+I can guide you through each command, including what to type, where to type it, what output should appear, and how to fix errors before moving to the next step.
+
+One question before we start: Are you using Ubuntu/Linux on your actual laptop, or Windows?
+
+This matters because the Multipass installation and VM creation steps are different.
+
+
+
+
