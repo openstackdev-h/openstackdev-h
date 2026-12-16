@@ -1,0 +1,687 @@
+################################################################################
+##  WEEK 1  :  INSTALLATION OF VMWARE
+################################################################################
+# STEP 1: Visit the Broadcom support center.
+
+# STEP 2: Register with your domain mail ID.
+
+# STEP 3: Log in with your credentials.
+
+# STEP 4: Search for "VMware Workstation" and select the latest version.
+
+# STEP 5: Click "Terms & Conditions" and tick the checkbox.
+
+# STEP 6: Click Download, then install the software.
+
+# IF "account verification is pending" appears:
+#   (i)   Go to your profile and click "Manage Profile".
+#   (ii)  Select "Semiconductor" and fill the form with the organisation's details.
+#   (iii) Select other options that need no extra details and click Submit.
+#   Then download the software.
+
+
+################################################################################
+##  WEEK 2  :  INSTALLATION OF FLASK, NGINX, GUNICORN AND REVERSE PROXY
+################################################################################
+# [Run on: the Ubuntu machine/VM. Replace 192.168.99.7 with your own IP.]
+
+# STEP 1: Update the package information.
+sudo apt update
+sudo apt upgrade -y
+
+# STEP 2: Verify the Python and pip versions.
+python3 --version
+pip3 --version
+
+# STEP 3: Install NGINX.
+sudo apt install nginx -y
+
+# STEP 4: Start NGINX, enable it at boot and check its status (press 'q' to exit).
+sudo systemctl start nginx
+sudo systemctl enable nginx
+sudo systemctl status nginx
+# Open http://localhost or http://127.0.0.1 in a browser to confirm NGINX is running.
+
+# STEP 5: Create the project folder and a virtual environment, then activate it.
+mkdir flaskapp
+cd ~/flaskapp
+python3 -m venv virenv
+source virenv/bin/activate
+
+# STEP 6: Install Flask and Gunicorn.
+pip install flask gunicorn
+
+# STEP 7: Create app.py.
+nano app.py
+# ---------- FILE CONTENT: app.py (start) ----------
+from flask import Flask
+app = Flask(__name__)
+@app.route("/")
+def home():
+    return "Flask running successfully!"
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000, debug=True)
+# ---------- FILE CONTENT: app.py (end) ----------
+# Run it, open http://127.0.0.1:5000, then press Ctrl+C to stop.
+python3 app.py
+
+# STEP 8: Test with Gunicorn (app:app = file app.py : Flask object app).
+#         Open http://127.0.0.1:5000, then press Ctrl+C to stop.
+gunicorn --bind 0.0.0.0:5000 app:app
+
+# STEP 9: Create the Gunicorn systemd service. Replace "user" with your Linux username if different.
+sudo nano /etc/systemd/system/flaskapp.service
+# ---------- FILE CONTENT: flaskapp.service (start) ----------
+[Unit]
+Description=Gunicorn service for Flask application.
+After=network.target
+[Service]
+User=user
+Group=www-data
+WorkingDirectory=/home/user/flaskapp
+Environment="PATH=/home/user/flaskapp/virenv/bin"
+ExecStart=/home/user/flaskapp/virenv/bin/gunicorn --workers 3 --bind unix:/home/user/flaskapp/flaskapp.sock app:app
+Restart=always
+[Install]
+WantedBy=multi-user.target
+# ---------- FILE CONTENT: flaskapp.service (end) ----------
+
+# STEP 10: Reload systemd, then enable, start and check the service.
+sudo systemctl daemon-reload
+sudo systemctl enable flaskapp
+sudo systemctl start flaskapp
+sudo systemctl status flaskapp
+
+# STEP 11: Configure the NGINX reverse proxy.
+sudo nano /etc/nginx/sites-available/flaskapp
+# ---------- FILE CONTENT: flaskapp (start) ----------
+server {
+    listen 80;
+    server_name 192.168.99.7;
+    location / {
+        proxy_pass http://127.0.0.1:5000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 60s;
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+    }
+}
+# ---------- FILE CONTENT: flaskapp (end) ----------
+
+# STEP 12: Enable the configuration.
+sudo ln -s /etc/nginx/sites-available/flaskapp /etc/nginx/sites-enabled/
+
+# STEP 13: Test the NGINX configuration, then restart NGINX.
+sudo nginx -t
+sudo systemctl restart nginx
+
+# STEP 14: Open http://192.168.99.7 to verify. It shows: Flask running successfully!
+
+
+################################################################################
+##  WEEK 3  :  INSTALLATION OF GIT
+################################################################################
+# [Run on: the same machine, inside the flaskapp project.]
+
+# STEP 1: Go to the flaskapp folder and install Git.
+cd ~/flaskapp
+sudo apt install git
+
+# STEP 2: Configure Git (replace the email and name with your own).
+git config --global user.email "aashrithamittapally@gmail.com"
+git config --global user.name "aashritha"
+
+# STEP 3: Create .gitignore to keep the environment and .env files out of Git.
+nano .gitignore
+# ---------- FILE CONTENT: .gitignore (start) ----------
+virenv/
+__pycache__/
+*.pyc
+.env
+# ---------- FILE CONTENT: .gitignore (end) ----------
+
+# STEP 4: Initialise the repository, check its status and stage all files.
+git init
+git status
+git add .
+
+# STEP 5: Commit the staged changes.
+git commit -m "Initial flask project"
+
+# STEP 6: Create a GitHub repository and add its URL as the remote.
+#   (a) Go to github.com and sign in.
+#   (b) Click "New" and create a repository.
+#   (c) Copy its URL and paste it in place of <GitHub-repo-URL>.
+git remote add origin <GitHub-repo-URL>
+
+# STEP 7: Set the branch name to main and push it to GitHub.
+git branch -M main
+git push -u origin main
+
+# STEP 8: If asked for a password, use a GitHub token (username = your GitHub username).
+#   (a) Go to GitHub > Settings > Developer Settings.
+#   (b) Choose "Generate a token (classic)".
+#   (c) Enable the "repo" permission and generate the token.
+#   (d) Copy it (shown only once) and paste it as the password.
+
+
+################################################################################
+##  WEEK 4  :  DEPLOY AND LAUNCH WEB-APPLICATIONS (RENDER)
+################################################################################
+# STEP 1: Sign in to Render, create a new Web Service and connect your GitHub account.
+
+# STEP 2: Authorise access, then select the repository (record: My-first-Flask-project) and the branch (main).
+
+# STEP 3: Confirm the repository contains the application files.
+
+# STEP 4: Enter the build and start commands in the service settings.
+#         Build Command:
+pip install flask gunicorn
+#         Start Command:
+gunicorn app:app
+
+# STEP 5: Add any required environment variables. Never commit passwords, keys or tokens.
+
+# STEP 6: Start the deployment and watch the logs until it succeeds or fails.
+
+# STEP 7: Open the service's public URL in a browser.
+
+# STEP 8: If it fails, read the logs, fix the source/configuration, push the fix and redeploy.
+
+# STEP 9: Convert the Flask app into a web-application (HTML page).
+#   (i)   Go to github.com and select the Flask repository.
+#   (ii)  Click the file app.py.
+#   (iii) Enable the edit option and change home() as follows.
+# ---------- FILE CONTENT: home() function in app.py (start) ----------
+def home():
+    return """
+    <html>
+        <head></head>
+        <body>
+            <h3>Hello World!</h3>
+        </body>
+    </html>
+    """
+# ---------- FILE CONTENT: home() function in app.py (end) ----------
+#   (iv)  Commit the changes, then refresh the Render URL to see them.
+
+
+################################################################################
+##  WEEK 5  :  SIMULATION OF CLOUDSIM (SJF SCHEDULING)
+################################################################################
+# [Run on: the Ubuntu machine/VM.]
+
+# STEP 1: Install Java (JDK) and check it.
+sudo apt update
+sudo apt install openjdk-11-jdk -y
+java -version
+javac -version
+
+# STEP 2: Download CloudSim 3.0.3 and extract it.
+sudo apt install unzip wget -y
+cd ~
+wget https://github.com/Cloudslab/cloudsim/releases/download/cloudsim-3.0.3/cloudsim-3.0.3.zip
+unzip cloudsim-3.0.3.zip
+
+# STEP 3: Create the project folder with the package folder (cloudsjf) and copy the CloudSim jar into it.
+mkdir -p ~/cloudsim-lab/cloudsjf
+cd ~/cloudsim-lab
+cp ~/cloudsim-3.0.3/jars/cloudsim-3.0.3.jar .
+
+# STEP 4: Create CloudSJF.java inside the cloudsjf folder (save: Ctrl+O, Enter, Ctrl+X).
+nano cloudsjf/CloudSJF.java
+# ---------- FILE CONTENT: CloudSJF.java (start) ----------
+package cloudsjf;
+import java.text.DecimalFormat;
+import java.util.*;
+import org.cloudbus.cloudsim.*;
+import org.cloudbus.cloudsim.core.CloudSim;
+import org.cloudbus.cloudsim.provisioners.*;
+
+public class CloudSJF {
+    private static List<Cloudlet> cloudletList;
+    private static List<Vm> vmList;
+
+    public static void main(String[] args) {
+        try {
+            CloudSim.init(1, Calendar.getInstance(), false);
+            Datacenter datacenter = createDatacenter("Datacenter_0");
+            DatacenterBroker broker = new DatacenterBroker("Broker");
+            int brokerId = broker.getId();
+
+            vmList = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                Vm vm = new Vm(i, brokerId, 1000, 1, 2048, 1000, 10000, "Xen", new CloudletSchedulerSpaceShared());
+                vmList.add(vm);
+            }
+            broker.submitVmList(vmList);
+
+            cloudletList = new ArrayList<>();
+            long[] lengths = {10000, 4000, 8000, 2000, 6000};
+            UtilizationModel utilizationModel = new UtilizationModelFull();
+
+            for (int i = 0; i < lengths.length; i++) {
+                Cloudlet cloudlet = new Cloudlet(i, lengths[i], 1, 300, 300, utilizationModel, utilizationModel, utilizationModel);
+                cloudlet.setUserId(brokerId);
+                cloudletList.add(cloudlet);
+            }
+
+            Collections.sort(cloudletList, Comparator.comparingLong(Cloudlet::getCloudletLength));
+
+            System.out.println("Cloudlets after SJF scheduling:");
+            for (Cloudlet c : cloudletList)
+                System.out.println("Cloudlet " + c.getCloudletId() + " Length = " + c.getCloudletLength());
+
+            broker.submitCloudletList(cloudletList);
+            CloudSim.startSimulation();
+            CloudSim.stopSimulation();
+
+            List<Cloudlet> newList = broker.getCloudletReceivedList();
+            printCloudletList(newList);
+            Log.printLine("SJF Scheduling Simulation Finished!");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            Log.printLine("Simulation terminated due to an error.");
+        }
+    }
+
+    private static Datacenter createDatacenter(String name) {
+        List<Host> hostList = new ArrayList<>();
+        List<Pe> peList = new ArrayList<>();
+        int mips = 1000;
+        peList.add(new Pe(0, new PeProvisionerSimple(mips)));
+
+        Host host = new Host(0, new RamProvisionerSimple(8192), new BwProvisionerSimple(10000), 1000000, peList, new VmSchedulerTimeShared(peList));
+        hostList.add(host);
+
+        DatacenterCharacteristics characteristics = new DatacenterCharacteristics("x86", "Linux", "Xen", hostList, 10.0, 3.0, 0.05, 0.001, 0.0);
+
+        try {
+            return new Datacenter(name, characteristics, new VmAllocationPolicySimple(hostList), new LinkedList<Storage>(), 0);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    private static void printCloudletList(List<Cloudlet> list) {
+        Log.printLine("\n========== OUTPUT ==========");
+        Log.printLine("Cloudlet ID\tSTATUS\tVM ID\tTime\tStart Time\tFinish Time");
+        DecimalFormat dft = new DecimalFormat("###.##");
+
+        for (Cloudlet c : list) {
+            if (c.getCloudletStatus() == Cloudlet.SUCCESS) {
+                Log.printLine(c.getCloudletId() + "\tSUCCESS\t" + c.getVmId() + "\t" + dft.format(c.getActualCPUTime()) + "\t" + dft.format(c.getExecStartTime()) + "\t" + dft.format(c.getFinishTime()));
+            }
+        }
+    }
+}
+# ---------- FILE CONTENT: CloudSJF.java (end) ----------
+
+# STEP 5: Compile the program (-cp adds the CloudSim jar). No output means success.
+javac -cp cloudsim-3.0.3.jar cloudsjf/CloudSJF.java
+
+# STEP 6: Run the program (cloudsjf.CloudSJF = package.class).
+java -cp .:cloudsim-3.0.3.jar cloudsjf.CloudSJF
+# Output: the cloudlets in SJF order (shortest first):
+#   Cloudlet 3 Length = 2000
+#   Cloudlet 1 Length = 4000
+#   Cloudlet 4 Length = 6000
+#   Cloudlet 2 Length = 8000
+#   Cloudlet 0 Length = 10000
+# then the OUTPUT table (Cloudlet ID, STATUS, VM ID, Time, Start Time, Finish Time)
+# and the last line: SJF Scheduling Simulation Finished!
+
+
+################################################################################
+##  WEEK 6  :  TRANSFER OF A FILE FROM ONE VM TO ANOTHER
+################################################################################
+# STEP 1: Install Multipass.   [Run on: host]
+sudo snap install multipass
+
+# STEP 2: Create two VMs, vm1 and vm2.   [Run on: host]
+multipass launch 24.04 --name vm1
+multipass launch 24.04 --name vm2
+
+# STEP 3: List the VMs and note the IP of VM2 (record: 10.36.22.51; use your own below).   [Run on: host]
+multipass list
+
+# STEP 4: Start the VMs if they are stopped.   [Run on: host]
+multipass start vm1
+multipass start vm2
+
+# STEP 5: Open 2 terminals: run the first command in terminal 1 and the second in terminal 2.
+multipass shell vm1
+multipass shell vm2
+
+# STEP 6: Create a file to transfer.   [Run on: VM1]
+echo "File from VM1" > hello.txt
+
+# STEP 7: Verify the file (output: File from VM1).   [Run on: VM1]
+ls
+cat hello.txt
+
+# STEP 8: Find the username of VM2 (output: ubuntu, so the destination is ubuntu@10.36.22.51).   [Run on: VM2]
+whoami
+
+# STEP 9: Install the SSH server.   [Run on: VM2]
+sudo apt update
+sudo apt install openssh-server -y
+
+# STEP 10: Check that SSH is active (running); if not, enable it.   [Run on: VM2]
+sudo systemctl status ssh
+# Only if not active:
+sudo systemctl enable --now ssh
+
+# STEP 11: Ping VM2 to check the connection (if it fails, check SSH on VM2).   [Run on: VM1]
+ping -c 4 10.36.22.51
+
+# STEP 12: First transfer attempt. It fails with "Permission denied (publickey)".   [Run on: VM1]
+scp hello.txt ubuntu@10.36.22.51:/home/ubuntu/
+
+# STEP 13: Generate the key pair (press Enter 3 times).   [Run on: VM1]
+ssh-keygen -t ed25519
+
+# STEP 14: View the public key and copy it.   [Run on: VM1]
+cat ~/.ssh/id_ed25519.pub
+
+# STEP 15: Create the .ssh folder and set its permissions.   [Run on: VM2]
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+
+# STEP 16: Open authorized_keys, paste VM1's public key and save.   [Run on: VM2]
+nano ~/.ssh/authorized_keys
+
+# STEP 17: Set the permissions of authorized_keys.   [Run on: VM2]
+sudo chmod 600 ~/.ssh/authorized_keys
+
+# STEP 18: Transfer the file again.   [Run on: VM1]
+scp hello.txt ubuntu@10.36.22.51:/home/ubuntu/
+
+# STEP 19: Verify the file on VM2 (output: File from VM1).   [Run on: VM2]
+ls
+cat hello.txt
+
+
+################################################################################
+##  WEEK 7  :  LAUNCH A VM USING TRYSTACK
+################################################################################
+# STEP 1: Check the memory of VM1, then stop it.
+#         [Run on: host]
+multipass start vm1
+multipass shell vm1
+#         [Run on: VM1]
+free -h
+exit
+#         [Run on: host]
+multipass stop vm1
+
+# STEP 2: Reserve RAM (VM1 must be stopped).   [Run on: host]
+multipass set local.vm1.memory=5G
+
+# STEP 3: Set the number of CPUs and the disk size.   [Run on: host]
+multipass set local.vm1.cpus=4
+multipass set local.vm1.disk=30G
+
+# STEP 4: Start VM1, install Git and add the "stack" user.
+#         [Run on: host]
+multipass start vm1
+multipass shell vm1
+#         [Run on: VM1]
+sudo apt update
+sudo apt install -y git
+sudo useradd -s /bin/bash -d /opt/stack -m stack
+echo "stack ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/users
+
+# STEP 5: Switch from ubuntu to the stack user.   [Run on: VM1]
+sudo -u stack -i
+cd /opt/stack
+
+# STEP 6: Download DevStack.   [Run on: VM1, as stack]
+git clone https://opendev.org/openstack/devstack
+cd devstack
+git pull
+
+# STEP 7: Create local.conf in the devstack folder with this content (save: Ctrl+O, Enter, Ctrl+X).   [Run on: VM1, as stack]
+nano local.conf
+# ---------- FILE CONTENT: local.conf (start) ----------
+[[local|localrc]]
+ADMIN_PASSWORD=rgukt123
+DATABASE_PASSWORD=password
+RABBIT_PASSWORD=password
+SERVICE_PASSWORD=password
+disable_service cinder c-bak
+disable_service tempest
+disable_service heat h-api-cfn h-api-cw h-eng
+disable_service s-account s-container s-object s-proxy
+disable_service horizon
+NEUTRON_AGENT_MODE=legacy
+# ---------- FILE CONTENT: local.conf (end) ----------
+# Verify the saved file:
+cat local.conf
+
+# STEP 8: Install DevStack (takes about 30-40 minutes).   [Run on: VM1, as stack]
+./stack.sh
+
+# STEP 9: Load the admin credentials and check the resources.   [Run on: VM1, as stack]
+cd /opt/stack/devstack
+source openrc admin admin
+openstack image list
+openstack flavor list
+openstack network list
+openstack server list
+
+# STEP 10: Create an SSH key and allow SSH (port 22) and ping (ICMP).   [Run on: VM1, as stack]
+source openrc admin admin
+openstack keypair create mykey > mykey.pem
+chmod 600 mykey.pem
+openstack security group rule create --protocol tcp --dst-port 22 default
+openstack security group rule create --protocol icmp default
+
+# STEP 11: Create the VM my-first-vm (use the image name shown by "openstack image list").   [Run on: VM1, as stack]
+openstack server create --flavor m1.tiny --image cirros-0.6.3-x86_64-disk --key-name mykey --network private my-first-vm
+
+# STEP 12: Check that the VM status is ACTIVE.   [Run on: VM1, as stack]
+openstack server list
+
+# STEP 13: Get the console URL, open it in a browser and log in (username: cirros, password: gocubsgo).
+#          [Run on: VM1, as stack]
+openstack console url show my-first-vm
+
+# STEP 14: Test the connection (Ctrl+C to stop).   [Run on: CirrOS console]
+ping 8.8.8.8
+
+# STEP 15: Get the VM's private IP.   [Run on: CirrOS console]
+#          (Record: IP 10.0.0.x, mask 255.255.255.192, gateway 10.0.0.1, broadcast 10.0.0.63)
+ip a
+
+# STEP 16: Enable Horizon: remove the line "disable_service horizon" from local.conf, then save.   [Run on: VM1, as stack]
+cd /opt/stack/devstack
+nano local.conf
+
+# STEP 17: Re-run the stack script.   [Run on: VM1, as stack]
+./stack.sh
+
+# STEP 18: Open http://<your_vm_ip>/dashboard in a browser.
+#          Login: Domain: default, User: admin, Password: rgukt123
+
+
+################################################################################
+##  WEEK 8  :  INSTALLATION OF HADOOP (SINGLE-NODE MODE)
+################################################################################
+# [Run on: the Ubuntu machine/VM. From STEP 3 onward you work as the "hadoop" user.]
+
+# STEP 1: Check the Ubuntu version and Java.
+lsb_release -a
+java -version
+
+# STEP 2: Install Java (Hadoop needs it) and find the Java path.
+sudo apt update
+sudo apt install openjdk-11-jdk -y
+# Check (output: openjdk version "11.x.x"):
+java -version
+# Find the Java path (output: /usr/lib/jvm/java-11-openjdk-amd64/bin/java).
+# So JAVA_HOME is: /usr/lib/jvm/java-11-openjdk-amd64
+readlink -f /usr/bin/java
+
+# STEP 3: Create a separate user "hadoop" (enter a password when asked), add it to sudo and switch to it.
+sudo adduser hadoop
+sudo usermod -aG sudo hadoop
+su - hadoop
+# Check the user (output: hadoop):
+whoami
+
+# STEP 4: Install SSH, start it and test it (Hadoop uses SSH between its services).
+sudo apt install openssh-server openssh-client -y
+sudo systemctl enable --now ssh
+ssh localhost
+# If it asks "Are you sure you want to continue connecting (yes/no/[fingerprint])?", type: yes
+# Then enter the hadoop user's password.
+exit
+
+# STEP 5: Set up passwordless SSH (press Enter when asked for the file location).
+# (Output: Your identification has been saved in /home/hadoop/.ssh/id_rsa)
+ssh-keygen -t rsa -P ""
+cat ~/.ssh/id_rsa.pub >> ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+# This time it must log in without asking for a password:
+ssh localhost
+exit
+
+# STEP 6: Download Hadoop 3.3.6, extract it, move it and give the hadoop user ownership.
+cd /tmp
+wget https://archive.apache.org/dist/hadoop/common/hadoop-3.3.6/hadoop-3.3.6.tar.gz
+tar -xvzf hadoop-3.3.6.tar.gz
+sudo mv hadoop-3.3.6 /usr/local/hadoop
+sudo chown -R hadoop:hadoop /usr/local/hadoop
+# Check (you should see: bin etc include lib libexec sbin share):
+ls /usr/local/hadoop
+
+# STEP 7: Set the Hadoop environment variables. Add these lines at the bottom of .bashrc (save: Ctrl+O, Enter, Ctrl+X).
+nano ~/.bashrc
+# ---------- FILE CONTENT: .bashrc (add at the bottom) (start) ----------
+export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+export HADOOP_HOME=/usr/local/hadoop
+export HADOOP_HDFS_HOME=$HADOOP_HOME
+export HADOOP_MAPRED_HOME=$HADOOP_HOME
+export YARN_HOME=$HADOOP_HOME
+export HADOOP_COMMON_HOME=$HADOOP_HOME
+export HADOOP_COMMON_LIB_NATIVE_DIR=$HADOOP_HOME/lib/native
+export PATH=$PATH:$HADOOP_HOME/bin:$HADOOP_HOME/sbin
+# ---------- FILE CONTENT: .bashrc (end) ----------
+# Apply the changes and check them:
+source ~/.bashrc
+# Check (output: /usr/local/hadoop):
+echo $HADOOP_HOME
+# Check (output: Hadoop 3.3.6):
+hadoop version
+
+# STEP 8: Set JAVA_HOME in hadoop-env.sh. Find the line "# export JAVA_HOME=" and replace it with the line below.
+nano $HADOOP_HOME/etc/hadoop/hadoop-env.sh
+# ---------- FILE CONTENT: JAVA_HOME line in hadoop-env.sh (start) ----------
+export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+# ---------- FILE CONTENT: JAVA_HOME line in hadoop-env.sh (end) ----------
+
+# STEP 9: Create the folders for the NameNode and DataNode.
+mkdir -p ~/hadoopdata/hdfs/namenode
+mkdir -p ~/hadoopdata/hdfs/datanode
+
+# STEP 10: Configure core-site.xml (replace the whole content).
+nano $HADOOP_HOME/etc/hadoop/core-site.xml
+# ---------- FILE CONTENT: core-site.xml (start) ----------
+<?xml version="1.0"?>
+<configuration>
+<property>
+<name>fs.defaultFS</name>
+<value>hdfs://localhost:9000</value>
+</property>
+</configuration>
+# ---------- FILE CONTENT: core-site.xml (end) ----------
+
+# STEP 11: Configure hdfs-site.xml (replace the whole content). dfs.replication = 1 is right for a single node.
+nano $HADOOP_HOME/etc/hadoop/hdfs-site.xml
+# ---------- FILE CONTENT: hdfs-site.xml (start) ----------
+<?xml version="1.0"?>
+<configuration>
+<property>
+<name>dfs.replication</name>
+<value>1</value>
+</property>
+<property>
+<name>dfs.namenode.name.dir</name>
+<value>file:///home/hadoop/hadoopdata/hdfs/namenode</value>
+</property>
+<property>
+<name>dfs.datanode.data.dir</name>
+<value>file:///home/hadoop/hadoopdata/hdfs/datanode</value>
+</property>
+</configuration>
+# ---------- FILE CONTENT: hdfs-site.xml (end) ----------
+
+# STEP 12: Configure MapReduce (replace the whole content of mapred-site.xml).
+# Run the cp command only if mapred-site.xml does not exist (the template is not present in Hadoop 3.3.6; then just ignore its error).
+cp $HADOOP_HOME/etc/hadoop/mapred-site.xml.template $HADOOP_HOME/etc/hadoop/mapred-site.xml
+nano $HADOOP_HOME/etc/hadoop/mapred-site.xml
+# ---------- FILE CONTENT: mapred-site.xml (start) ----------
+<?xml version="1.0"?>
+<configuration>
+<property>
+<name>mapreduce.framework.name</name>
+<value>yarn</value>
+</property>
+</configuration>
+# ---------- FILE CONTENT: mapred-site.xml (end) ----------
+
+# STEP 13: Configure YARN (replace the whole content of yarn-site.xml).
+nano $HADOOP_HOME/etc/hadoop/yarn-site.xml
+# ---------- FILE CONTENT: yarn-site.xml (start) ----------
+<?xml version="1.0"?>
+<configuration>
+<property>
+<name>yarn.nodemanager.aux-services</name>
+<value>mapreduce_shuffle</value>
+</property>
+<property>
+<name>yarn.nodemanager.aux-services.mapreduce_shuffle.class</name>
+<value>org.apache.hadoop.mapred.ShuffleHandler</value>
+</property>
+</configuration>
+# ---------- FILE CONTENT: yarn-site.xml (end) ----------
+
+# STEP 14: Format the NameNode (do this only once, for a new installation).
+# Output at the end: Storage directory ... has been successfully formatted.
+hdfs namenode -format
+
+# STEP 15: Start HDFS and YARN, then check the Java processes.
+start-dfs.sh
+start-yarn.sh
+jps
+# You should see: NameNode, DataNode, SecondaryNameNode, ResourceManager, NodeManager, Jps.
+# This means the single-node Hadoop is running.
+
+# STEP 16: Check HDFS (it may be empty at first) and create a directory.
+hdfs dfs -ls /
+hdfs dfs -mkdir /input
+# Check (you should see: /input):
+hdfs dfs -ls /
+
+# STEP 17: Create a test file, put it into HDFS and read it back.
+echo "Hello Hadoop" > test.txt
+hdfs dfs -put test.txt /input
+# Check (you should see: test.txt):
+hdfs dfs -ls /input
+# Read it (output: Hello Hadoop):
+hdfs dfs -cat /input/test.txt
+
+# STEP 18: Open the web interfaces in the Ubuntu browser.
+#   NameNode (HDFS information):     http://localhost:9870
+#   ResourceManager (YARN information): http://localhost:8088
+
+# STEP 19: Stop Hadoop when you finish, then check (the Hadoop processes must disappear).
+stop-yarn.sh
+stop-dfs.sh
+jps
